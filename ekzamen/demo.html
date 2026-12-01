@@ -16,104 +16,372 @@
             text-decoration: none; color: white; box-shadow: 0 4px 15px rgba(0,0,0,0.3);
         }
         .instruction-overlay {
-            position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%);
-            z-index: 999; background: rgba(0, 0, 0, 0.8); color: white;
-            padding: 12px 24px; border-radius: 20px; text-align: center;
-            font-size: 0.9rem; pointer-events: none; width: 80%; max-width: 400px;
+            position: absolute; top: 75px; left: 50%; transform: translateX(-50%);
+            z-index: 999; background: rgba(0, 0, 0, 0.78); color: white;
+            padding: 10px 20px; border-radius: 20px; text-align: center;
+            font-size: 0.85rem; pointer-events: none; width: 85%; max-width: 420px;
+        }
+        .shape-menu {
+            position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(150%);
+            z-index: 999; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+            width: 92%; max-width: 460px; background: rgba(17, 17, 27, 0.85);
+            backdrop-filter: blur(8px); padding: 12px; border-radius: 22px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.4);
+            transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .shape-menu.visible {
+            transform: translateX(-50%) translateY(0);
+        }
+        .shape-btn {
+            padding: 10px 6px; border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 14px; background: rgba(255,255,255,0.1);
+            color: white; font-weight: bold; font-size: 0.8rem;
+            cursor: pointer; transition: all 0.2s ease; text-align: center;
+        }
+        .shape-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-color: #a3bffa; box-shadow: 0 3px 10px rgba(102, 126, 234, 0.5);
         }
     </style>
+
+    <script>
+        AFRAME.registerComponent('custom-triangle', {
+            schema: {
+                v1: {type: 'vec3', default: {x: -0.25, y: 0, z: 0}},
+                v2: {type: 'vec3', default: {x: 0.25, y: 0, z: 0}},
+                v3: {type: 'vec3', default: {x: 0, y: 0.45, z: 0}},
+                color: {type: 'color', default: '#4CC3D9'},
+                opacity: {type: 'number', default: 0.85}
+            },
+            init: function () {
+                const d = this.data;
+                const geom = new THREE.BufferGeometry();
+                const vertices = new Float32Array([
+                    d.v1.x, d.v1.y, d.v1.z,
+                    d.v2.x, d.v2.y, d.v2.z,
+                    d.v3.x, d.v3.y, d.v3.z
+                ]);
+                geom.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
+                geom.computeVertexNormals();
+                const mat = new THREE.MeshStandardMaterial({
+                    color: d.color, side: THREE.DoubleSide, transparent: true, opacity: d.opacity
+                });
+                this.el.setObject3D('mesh', new THREE.Mesh(geom, mat));
+            }
+        });
+    </script>
 </head>
 <body>
 
     <a href="./index.html" class="back-btn">⬅️ На головну</a>
-    <div class="instruction-overlay">🎯 Наведіть камеру на маркер HIRO та натисніть на КУБ для розгортки!</div>
+    <div id="hint-text" class="instruction-overlay">🎯 Наведіть камеру на маркер HIRO</div>
 
-    <a-scene embedded arjs="sourceType: webcam; debugUIEnabled: false;" cursor="rayOrigin: mouse" raycaster="objects: .clickable">
-        
+    <!-- 6 кнопок вибору фігур -->
+    <div id="shape-menu" class="shape-menu">
+        <button class="shape-btn" data-shape="cube">🧊 Куб</button>
+        <button class="shape-btn" data-shape="box">📦 Паралелепіпед</button>
+        <button class="shape-btn" data-shape="prism">⛺ Призма</button>
+        <button class="shape-btn" data-shape="pyramid">📐 Піраміда</button>
+        <button class="shape-btn" data-shape="cylinder">🛢️ Циліндр</button>
+        <button class="shape-btn" data-shape="cone">🎉 Конус</button>
+    </div>
+
+    <a-scene embedded arjs="sourceType: webcam; debugUIEnabled: false;" cursor="rayOrigin: mouse" raycaster="objects: .active-clickable">
         <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
 
-        <a-marker preset="hiro">
+        <a-marker id="hiro-marker" preset="hiro">
             
-            <a-entity id="interactive-cube" position="0 0.5 0" rotation="20 45 0" scale="1.4 1.4 1.4">
-                
-                <a-plane id="face-front" position="0 0 0.25" width="0.5" height="0.5" material="color: #4CC3D9; side: double; opacity: 0.85;" class="clickable"></a-plane>
-                <a-plane id="face-back" position="0 0 -0.25" rotation="0 180 0" width="0.5" height="0.5" material="color: #4CC3D9; side: double; opacity: 0.85;" class="clickable"></a-plane>
-                <a-plane id="face-top" position="0 0.25 0" rotation="-90 0 0" width="0.5" height="0.5" material="color: #FFC65D; side: double; opacity: 0.85;" class="clickable"></a-plane>
-                <a-plane id="face-bottom" position="0 -0.25 0" rotation="90 0 0" width="0.5" height="0.5" material="color: #FFC65D; side: double; opacity: 0.85;" class="clickable"></a-plane>
-                <a-plane id="face-left" position="-0.25 0 0" rotation="0 -90 0" width="0.5" height="0.5" material="color: #7BCFA6; side: double; opacity: 0.85;" class="clickable"></a-plane>
-                <a-plane id="face-right" position="0.25 0 0" rotation="0 90 0" width="0.5" height="0.5" material="color: #7BCFA6; side: double; opacity: 0.85;" class="clickable"></a-plane>
-            
+            <!-- 1. КУБ (прихований на старті) -->
+            <a-entity id="shape-cube" class="geo-shape" position="0 0.55 0" rotation="20 45 0" scale="1.3 1.3 1.3" visible="false">
+                <a-plane id="cube-front" position="0 0 0.25" width="0.5" height="0.5" material="color: #4CC3D9; side: double; opacity: 0.85;" class="shape-part"></a-plane>
+                <a-plane id="cube-back" position="0 0 -0.25" rotation="0 180 0" width="0.5" height="0.5" material="color: #4CC3D9; side: double; opacity: 0.85;" class="shape-part"></a-plane>
+                <a-plane id="cube-top" position="0 0.25 0" rotation="-90 0 0" width="0.5" height="0.5" material="color: #FFC65D; side: double; opacity: 0.85;" class="shape-part"></a-plane>
+                <a-plane id="cube-bottom" position="0 -0.25 0" rotation="90 0 0" width="0.5" height="0.5" material="color: #FFC65D; side: double; opacity: 0.85;" class="shape-part"></a-plane>
+                <a-plane id="cube-left" position="-0.25 0 0" rotation="0 -90 0" width="0.5" height="0.5" material="color: #7BCFA6; side: double; opacity: 0.85;" class="shape-part"></a-plane>
+                <a-plane id="cube-right" position="0.25 0 0" rotation="0 90 0" width="0.5" height="0.5" material="color: #7BCFA6; side: double; opacity: 0.85;" class="shape-part"></a-plane>
             </a-entity>
 
-            <a-entity position="0 0.1 0.8" rotation="-90 0 0">
-                <a-plane width="1.2" height="0.4" material="color: #111; opacity: 0.8;"></a-plane>
-                <a-text value="V = a * a * a\nS = 6 * a * a" color="#FFF" align="center" position="0 0 0.01" scale="0.5 0.5 0.5"></a-text>
+            <!-- 2. ПАРАЛЕЛЕПІПЕД (прихований на старті) -->
+            <a-entity id="shape-box" class="geo-shape" position="0 0.55 0" rotation="20 45 0" scale="1.2 1.2 1.2" visible="false">
+                <a-plane id="box-front" position="0 0 0.15" width="0.4" height="0.7" material="color: #FF6B6B; side: double; opacity: 0.85;" class="shape-part"></a-plane>
+                <a-plane id="box-back" position="0 0 -0.15" rotation="0 180 0" width="0.4" height="0.7" material="color: #FF6B6B; side: double; opacity: 0.85;" class="shape-part"></a-plane>
+                <a-plane id="box-top" position="0 0.35 0" rotation="-90 0 0" width="0.4" height="0.3" material="color: #FFD166; side: double; opacity: 0.85;" class="shape-part"></a-plane>
+                <a-plane id="box-bottom" position="0 -0.35 0" rotation="90 0 0" width="0.4" height="0.3" material="color: #FFD166; side: double; opacity: 0.85;" class="shape-part"></a-plane>
+                <a-plane id="box-left" position="-0.2 0 0" rotation="0 -90 0" width="0.3" height="0.7" material="color: #06D6A0; side: double; opacity: 0.85;" class="shape-part"></a-plane>
+                <a-plane id="box-right" position="0.2 0 0" rotation="0 90 0" width="0.3" height="0.7" material="color: #06D6A0; side: double; opacity: 0.85;" class="shape-part"></a-plane>
+            </a-entity>
+
+            <!-- 3. ПРАВИЛЬНА ТРИКУТНА ПРИЗМА (прихована на старті) -->
+            <a-entity id="shape-prism" class="geo-shape" position="0 0.55 0" rotation="20 30 0" scale="1.25 1.25 1.25" visible="false">
+                <a-plane id="prism-back" position="0 0 -0.144" rotation="0 180 0" width="0.5" height="0.6" material="color: #5E60CE; side: double; opacity: 0.85;" class="shape-part"></a-plane>
+                <a-entity id="prism-left-hinge" position="-0.25 0 -0.144" rotation="0 60 0">
+                    <a-plane position="0.25 0 0" width="0.5" height="0.6" material="color: #4EA8DE; side: double; opacity: 0.85;" class="shape-part"></a-plane>
+                </a-entity>
+                <a-entity id="prism-right-hinge" position="0.25 0 -0.144" rotation="0 -60 0">
+                    <a-plane position="-0.25 0 0" width="0.5" height="0.6" material="color: #64DFDF; side: double; opacity: 0.85;" class="shape-part"></a-plane>
+                </a-entity>
+                <a-entity id="prism-top-hinge" position="0 0.3 -0.144" rotation="90 0 0">
+                    <a-entity custom-triangle="v1: -0.25 0 0; v2: 0.25 0 0; v3: 0 0.433 0; color: #FFC65D" class="shape-part"></a-entity>
+                </a-entity>
+                <a-entity id="prism-bot-hinge" position="0 -0.3 -0.144" rotation="-90 0 0">
+                    <a-entity custom-triangle="v1: -0.25 0 0; v2: 0.25 0 0; v3: 0 -0.433 0; color: #FFC65D" class="shape-part"></a-entity>
+                </a-entity>
+            </a-entity>
+
+            <!-- 4. ПРАВИЛЬНА ЧОТИРИКУТНА ПІРАМІДА (прихована на старті) -->
+            <a-entity id="shape-pyramid" class="geo-shape" position="0 0.45 0" rotation="25 45 0" scale="1.25 1.25 1.25" visible="false">
+                <a-plane position="0 0 0" rotation="-90 0 0" width="0.5" height="0.5" material="color: #FFC65D; side: double; opacity: 0.9;" class="shape-part"></a-plane>
+                <a-entity id="pyr-front" position="0 0 0.25" rotation="-30 0 0">
+                    <a-entity custom-triangle="v1: -0.25 0 0; v2: 0.25 0 0; v3: 0 0.5 0; color: #4CC3D9" class="shape-part"></a-entity>
+                </a-entity>
+                <a-entity id="pyr-back" position="0 0 -0.25" rotation="30 0 0">
+                    <a-entity custom-triangle="v1: -0.25 0 0; v2: 0.25 0 0; v3: 0 0.5 0; color: #4CC3D9" class="shape-part"></a-entity>
+                </a-entity>
+                <a-entity id="pyr-left" position="-0.25 0 0" rotation="0 90 -30">
+                    <a-entity custom-triangle="v1: -0.25 0 0; v2: 0.25 0 0; v3: 0 0.5 0; color: #7BCFA6" class="shape-part"></a-entity>
+                </a-entity>
+                <a-entity id="pyr-right" position="0.25 0 0" rotation="0 -90 30">
+                    <a-entity custom-triangle="v1: -0.25 0 0; v2: 0.25 0 0; v3: 0 0.5 0; color: #7BCFA6" class="shape-part"></a-entity>
+                </a-entity>
+            </a-entity>
+
+            <!-- 5. ЦИЛІНДР (прихований на старті) -->
+            <a-entity id="shape-cylinder" class="geo-shape" position="0 0.55 0" rotation="20 0 0" scale="1.2 1.2 1.2" visible="false">
+                <a-entity id="cyl-3d" visible="true">
+                    <a-cylinder radius="0.22" height="0.55" open-ended="true" material="color: #4CC3D9; side: double; opacity: 0.85;" class="shape-part"></a-cylinder>
+                    <a-circle position="0 0.275 0" rotation="-90 0 0" radius="0.22" material="color: #FFC65D; side: double; opacity: 0.9;" class="shape-part"></a-circle>
+                    <a-circle position="0 -0.275 0" rotation="90 0 0" radius="0.22" material="color: #FFC65D; side: double; opacity: 0.9;" class="shape-part"></a-circle>
+                </a-entity>
+                <a-entity id="cyl-net" visible="false" scale="0.01 0.01 0.01">
+                    <a-plane width="1.15" height="0.55" material="color: #4CC3D9; side: double; opacity: 0.85;" class="shape-part"></a-plane>
+                    <a-circle position="0 0.5 0" radius="0.22" material="color: #FFC65D; side: double; opacity: 0.9;" class="shape-part"></a-circle>
+                    <a-circle position="0 -0.5 0" radius="0.22" material="color: #FFC65D; side: double; opacity: 0.9;" class="shape-part"></a-circle>
+                </a-entity>
+            </a-entity>
+
+            <!-- 6. КОНУС (прихований на старті) -->
+            <a-entity id="shape-cone" class="geo-shape" position="0 0.55 0" rotation="20 0 0" scale="1.2 1.2 1.2" visible="false">
+                <a-entity id="cone-3d" visible="true">
+                    <a-cone radius-bottom="0.26" radius-top="0" height="0.6" open-ended="true" material="color: #F72585; side: double; opacity: 0.85;" class="shape-part"></a-cone>
+                    <a-circle position="0 -0.3 0" rotation="90 0 0" radius="0.26" material="color: #FFC65D; side: double; opacity: 0.9;" class="shape-part"></a-circle>
+                </a-entity>
+                <a-entity id="cone-net" visible="false" scale="0.01 0.01 0.01">
+                    <a-circle position="0 0.18 0" radius="0.65" theta-start="200" theta-length="140" material="color: #F72585; side: double; opacity: 0.85;" class="shape-part"></a-circle>
+                    <a-circle position="0 -0.73 0" radius="0.26" material="color: #FFC65D; side: double; opacity: 0.9;" class="shape-part"></a-circle>
+                </a-entity>
+            </a-entity>
+
+            <!-- ТАБЛИЧКА З ФОРМУЛАМИ (прихована, доки не обрано фігуру) -->
+            <a-entity id="formula-board" position="0 0.08 0.98" rotation="-90 0 0" visible="false">
+                <a-plane width="1.95" height="0.88" material="color: #111; opacity: 0.88;"></a-plane>
+                <a-text id="formula-text" value="" color="#FFF" align="center" position="0 0 0.01" scale="0.4 0.4 0.4"></a-text>
             </a-entity>
 
         </a-marker>
     </a-scene>
 
     <script>
+        let currentShape = null;
         let isFolded = true;
 
-        // Знаходимо всі грані куба в коді
-        const fFront = document.querySelector('#face-front');
-        const fBack = document.querySelector('#face-back');
-        const fTop = document.querySelector('#face-top');
-        const fBottom = document.querySelector('#face-bottom');
-        const fLeft = document.querySelector('#face-left');
-        const fRight = document.querySelector('#face-right');
+        // Розширений набір формул для кожної фігури
+        const formulas = {
+            cube: "KUB\nV = a^3\nS_bich = 4 * a^2\nS_povn = 6 * a^2\nS_osn = a^2  |  d = a * sqrt(3)",
+            box: "PARALELEPIPED\nV = a * b * c\nS_bich = 2 * c * (a + b)\nS_povn = 2 * (ab + bc + ac)\nS_osn = a * b  |  d = sqrt(a^2 + b^2 + c^2)",
+            prism: "PRYZMA\nV = S_osn * h\nS_bich = P_osn * h\nS_povn = 2 * S_osn + S_bich\nh = V / S_osn",
+            pyramid: "PIRAMIDA\nV = (1/3) * S_osn * h\nS_bich = (1/2) * P_osn * l\nS_povn = S_osn + S_bich\nh = 3V / S_osn",
+            cylinder: "TSYLINDR\nV = pi * R^2 * h\nS_bich = 2 * pi * R * h\nS_povn = 2 * pi * R * (R + h)\nS_osn = pi * R^2  |  h = V / (pi * R^2)",
+            cone: "KONUS\nV = (1/3) * pi * R^2 * h\nS_bich = pi * R * l\nS_povn = pi * R * (R + l)\nS_osn = pi * R^2  |  h = sqrt(l^2 - R^2)"
+        };
 
-        // Знаходимо всі елементи з класом clickable
-        const clickableFaces = document.querySelectorAll('.clickable');
-        
-        // Вішаємо прослуховувач кліків на КОЖНУ грань куба
-        clickableFaces.forEach(face => {
-            face.addEventListener('click', function (evt) {
-                // Зупиняємо розповсюдження події, щоб не було глюків і подвійних спрацьовувань
-                evt.stopPropagation();
-                
-                if (isFolded) {
-                    // Плавна анімація розгортання куба в пласку фігуру (розгортку)
-                    fFront.setAttribute('animation', 'property: position; to: 0 -0.5 0; dur: 700; easing: easeOutBack');
-                    fFront.setAttribute('animation__rot', 'property: rotation; to: 90 0 0; dur: 700; easing: easeOutBack');
-                    
-                    fBack.setAttribute('animation', 'property: position; to: 0 0.5 0; dur: 700; easing: easeOutBack');
-                    fBack.setAttribute('animation__rot', 'property: rotation; to: -90 0 0; dur: 700; easing: easeOutBack');
-                    
-                    fLeft.setAttribute('animation', 'property: position; to: -0.5 0 0; dur: 700; easing: easeOutBack');
-                    fLeft.setAttribute('animation__rot', 'property: rotation; to: 0 0 0; dur: 700; easing: easeOutBack');
-                    
-                    fRight.setAttribute('animation', 'property: position; to: 0.5 0 0; dur: 700; easing: easeOutBack');
-                    fRight.setAttribute('animation__rot', 'property: rotation; to: 0 0 0; dur: 700; easing: easeOutBack');
-                    
-                    fTop.setAttribute('animation', 'property: position; to: 0 0 0; dur: 700; easing: easeOutBack');
-                    fTop.setAttribute('animation__rot', 'property: rotation; to: 0 0 0; dur: 700; easing: easeOutBack');
-                    
-                    fBottom.setAttribute('animation', 'property: position; to: 0 -1.0 0; dur: 700; easing: easeOutBack');
-                    fBottom.setAttribute('animation__rot', 'property: rotation; to: 90 0 0; dur: 700; easing: easeOutBack');
-                    isFolded = false;
+        const marker = document.querySelector('#hiro-marker');
+        const shapeMenu = document.querySelector('#shape-menu');
+        const hintText = document.querySelector('#hint-text');
+        const formulaBoard = document.querySelector('#formula-board');
+        const formulaText = document.querySelector('#formula-text');
+
+        // Показ/приховування 6 кнопок при знаходженні маркера HIRO
+        marker.addEventListener('markerFound', () => {
+            shapeMenu.classList.add('visible');
+            hintText.textContent = currentShape 
+                ? '✨ Натисніть на фігуру для розгортки!' 
+                : '👇 Оберіть геометричну фігуру в меню знизу';
+        });
+
+        marker.addEventListener('markerLost', () => {
+            shapeMenu.classList.remove('visible');
+            hintText.textContent = '🎯 Наведіть камеру на маркер HIRO';
+        });
+
+        // Функція розгортання / згортання для кожної фігури
+        function setShapeFoldState(shape, fold) {
+            if (shape === 'cube') {
+                const f = {
+                    front: document.querySelector('#cube-front'),
+                    back: document.querySelector('#cube-back'),
+                    top: document.querySelector('#cube-top'),
+                    bottom: document.querySelector('#cube-bottom'),
+                    left: document.querySelector('#cube-left'),
+                    right: document.querySelector('#cube-right')
+                };
+                if (!fold) {
+                    f.front.setAttribute('animation', 'property: position; to: 0 -0.5 0; dur: 700; easing: easeOutBack');
+                    f.front.setAttribute('animation__rot', 'property: rotation; to: 90 0 0; dur: 700; easing: easeOutBack');
+                    f.back.setAttribute('animation', 'property: position; to: 0 0.5 0; dur: 700; easing: easeOutBack');
+                    f.back.setAttribute('animation__rot', 'property: rotation; to: -90 0 0; dur: 700; easing: easeOutBack');
+                    f.left.setAttribute('animation', 'property: position; to: -0.5 0 0; dur: 700; easing: easeOutBack');
+                    f.left.setAttribute('animation__rot', 'property: rotation; to: 0 0 0; dur: 700; easing: easeOutBack');
+                    f.right.setAttribute('animation', 'property: position; to: 0.5 0 0; dur: 700; easing: easeOutBack');
+                    f.right.setAttribute('animation__rot', 'property: rotation; to: 0 0 0; dur: 700; easing: easeOutBack');
+                    f.top.setAttribute('animation', 'property: position; to: 0 0 0; dur: 700; easing: easeOutBack');
+                    f.top.setAttribute('animation__rot', 'property: rotation; to: 0 0 0; dur: 700; easing: easeOutBack');
+                    f.bottom.setAttribute('animation', 'property: position; to: 0 -1.0 0; dur: 700; easing: easeOutBack');
+                    f.bottom.setAttribute('animation__rot', 'property: rotation; to: 90 0 0; dur: 700; easing: easeOutBack');
                 } else {
-                    // Анімація згортання граней назад у суцільний 3D куб
-                    fFront.setAttribute('animation', 'property: position; to: 0 0 0.25; dur: 700; easing: easeOutBack');
-                    fFront.setAttribute('animation__rot', 'property: rotation; to: 0 0 0; dur: 700; easing: easeOutBack');
-                    
-                    fBack.setAttribute('animation', 'property: position; to: 0 0 -0.25; dur: 700; easing: easeOutBack');
-                    fBack.setAttribute('animation__rot', 'property: rotation; to: 0 180 0; dur: 700; easing: easeOutBack');
-                    
-                    fLeft.setAttribute('animation', 'property: position; to: -0.25 0 0; dur: 700; easing: easeOutBack');
-                    fLeft.setAttribute('animation__rot', 'property: rotation; to: 0 -90 0; dur: 700; easing: easeOutBack');
-                    
-                    fRight.setAttribute('animation', 'property: position; to: 0.25 0 0; dur: 700; easing: easeOutBack');
-                    fRight.setAttribute('animation__rot', 'property: rotation; to: 0 90 0; dur: 700; easing: easeOutBack');
-                    
-                    fTop.setAttribute('animation', 'property: position; to: 0 0.25 0; dur: 700; easing: easeOutBack');
-                    fTop.setAttribute('animation__rot', 'property: rotation; to: -90 0 0; dur: 700; easing: easeOutBack');
-                    
-                    fBottom.setAttribute('animation', 'property: position; to: 0 -0.25 0; dur: 700; easing: easeOutBack');
-                    fBottom.setAttribute('animation__rot', 'property: rotation; to: 90 0 0; dur: 700; easing: easeOutBack');
+                    f.front.setAttribute('animation', 'property: position; to: 0 0 0.25; dur: 700; easing: easeOutBack');
+                    f.front.setAttribute('animation__rot', 'property: rotation; to: 0 0 0; dur: 700; easing: easeOutBack');
+                    f.back.setAttribute('animation', 'property: position; to: 0 0 -0.25; dur: 700; easing: easeOutBack');
+                    f.back.setAttribute('animation__rot', 'property: rotation; to: 0 180 0; dur: 700; easing: easeOutBack');
+                    f.left.setAttribute('animation', 'property: position; to: -0.25 0 0; dur: 700; easing: easeOutBack');
+                    f.left.setAttribute('animation__rot', 'property: rotation; to: 0 -90 0; dur: 700; easing: easeOutBack');
+                    f.right.setAttribute('animation', 'property: position; to: 0.25 0 0; dur: 700; easing: easeOutBack');
+                    f.right.setAttribute('animation__rot', 'property: rotation; to: 0 90 0; dur: 700; easing: easeOutBack');
+                    f.top.setAttribute('animation', 'property: position; to: 0 0.25 0; dur: 700; easing: easeOutBack');
+                    f.top.setAttribute('animation__rot', 'property: rotation; to: -90 0 0; dur: 700; easing: easeOutBack');
+                    f.bottom.setAttribute('animation', 'property: position; to: 0 -0.25 0; dur: 700; easing: easeOutBack');
+                    f.bottom.setAttribute('animation__rot', 'property: rotation; to: 90 0 0; dur: 700; easing: easeOutBack');
+                }
+            }
+            else if (shape === 'box') {
+                const b = {
+                    front: document.querySelector('#box-front'),
+                    back: document.querySelector('#box-back'),
+                    top: document.querySelector('#box-top'),
+                    bottom: document.querySelector('#box-bottom'),
+                    left: document.querySelector('#box-left'),
+                    right: document.querySelector('#box-right')
+                };
+                if (!fold) {
+                    b.front.setAttribute('animation', 'property: position; to: 0 -0.5 0; dur: 700; easing: easeOutBack');
+                    b.front.setAttribute('animation__rot', 'property: rotation; to: 90 0 0; dur: 700; easing: easeOutBack');
+                    b.back.setAttribute('animation', 'property: position; to: 0 0.5 0; dur: 700; easing: easeOutBack');
+                    b.back.setAttribute('animation__rot', 'property: rotation; to: -90 0 0; dur: 700; easing: easeOutBack');
+                    b.left.setAttribute('animation', 'property: position; to: -0.35 0 0; dur: 700; easing: easeOutBack');
+                    b.left.setAttribute('animation__rot', 'property: rotation; to: 0 0 0; dur: 700; easing: easeOutBack');
+                    b.right.setAttribute('animation', 'property: position; to: 0.35 0 0; dur: 700; easing: easeOutBack');
+                    b.right.setAttribute('animation__rot', 'property: rotation; to: 0 0 0; dur: 700; easing: easeOutBack');
+                    b.top.setAttribute('animation', 'property: position; to: 0 0 0; dur: 700; easing: easeOutBack');
+                    b.top.setAttribute('animation__rot', 'property: rotation; to: 0 0 0; dur: 700; easing: easeOutBack');
+                    b.bottom.setAttribute('animation', 'property: position; to: 0 -1.0 0; dur: 700; easing: easeOutBack');
+                    b.bottom.setAttribute('animation__rot', 'property: rotation; to: 90 0 0; dur: 700; easing: easeOutBack');
+                } else {
+                    b.front.setAttribute('animation', 'property: position; to: 0 0 0.15; dur: 700; easing: easeOutBack');
+                    b.front.setAttribute('animation__rot', 'property: rotation; to: 0 0 0; dur: 700; easing: easeOutBack');
+                    b.back.setAttribute('animation', 'property: position; to: 0 0 -0.15; dur: 700; easing: easeOutBack');
+                    b.back.setAttribute('animation__rot', 'property: rotation; to: 0 180 0; dur: 700; easing: easeOutBack');
+                    b.left.setAttribute('animation', 'property: position; to: -0.2 0 0; dur: 700; easing: easeOutBack');
+                    b.left.setAttribute('animation__rot', 'property: rotation; to: 0 -90 0; dur: 700; easing: easeOutBack');
+                    b.right.setAttribute('animation', 'property: position; to: 0.2 0 0; dur: 700; easing: easeOutBack');
+                    b.right.setAttribute('animation__rot', 'property: rotation; to: 0 90 0; dur: 700; easing: easeOutBack');
+                    b.top.setAttribute('animation', 'property: position; to: 0 0.35 0; dur: 700; easing: easeOutBack');
+                    b.top.setAttribute('animation__rot', 'property: rotation; to: -90 0 0; dur: 700; easing: easeOutBack');
+                    b.bottom.setAttribute('animation', 'property: position; to: 0 -0.35 0; dur: 700; easing: easeOutBack');
+                    b.bottom.setAttribute('animation__rot', 'property: rotation; to: 90 0 0; dur: 700; easing: easeOutBack');
+                }
+            }
+            else if (shape === 'prism') {
+                const pLeft = document.querySelector('#prism-left-hinge');
+                const pRight = document.querySelector('#prism-right-hinge');
+                const pTop = document.querySelector('#prism-top-hinge');
+                const pBot = document.querySelector('#prism-bot-hinge');
+                if (!fold) {
+                    pLeft.setAttribute('animation', 'property: rotation; to: 0 180 0; dur: 700; easing: easeOutBack');
+                    pRight.setAttribute('animation', 'property: rotation; to: 0 -180 0; dur: 700; easing: easeOutBack');
+                    pTop.setAttribute('animation', 'property: rotation; to: 180 0 0; dur: 700; easing: easeOutBack');
+                    pBot.setAttribute('animation', 'property: rotation; to: -180 0 0; dur: 700; easing: easeOutBack');
+                } else {
+                    pLeft.setAttribute('animation', 'property: rotation; to: 0 60 0; dur: 700; easing: easeOutBack');
+                    pRight.setAttribute('animation', 'property: rotation; to: 0 -60 0; dur: 700; easing: easeOutBack');
+                    pTop.setAttribute('animation', 'property: rotation; to: 90 0 0; dur: 700; easing: easeOutBack');
+                    pBot.setAttribute('animation', 'property: rotation; to: -90 0 0; dur: 700; easing: easeOutBack');
+                }
+            }
+            else if (shape === 'pyramid') {
+                const pf = document.querySelector('#pyr-front');
+                const pb = document.querySelector('#pyr-back');
+                const pl = document.querySelector('#pyr-left');
+                const pr = document.querySelector('#pyr-right');
+                if (!fold) {
+                    pf.setAttribute('animation', 'property: rotation; to: 90 0 0; dur: 700; easing: easeOutBack');
+                    pb.setAttribute('animation', 'property: rotation; to: -90 0 0; dur: 700; easing: easeOutBack');
+                    pl.setAttribute('animation', 'property: rotation; to: 0 90 90; dur: 700; easing: easeOutBack');
+                    pr.setAttribute('animation', 'property: rotation; to: 0 -90 -90; dur: 700; easing: easeOutBack');
+                } else {
+                    pf.setAttribute('animation', 'property: rotation; to: -30 0 0; dur: 700; easing: easeOutBack');
+                    pb.setAttribute('animation', 'property: rotation; to: 30 0 0; dur: 700; easing: easeOutBack');
+                    pl.setAttribute('animation', 'property: rotation; to: 0 90 -30; dur: 700; easing: easeOutBack');
+                    pr.setAttribute('animation', 'property: rotation; to: 0 -90 30; dur: 700; easing: easeOutBack');
+                }
+            }
+            else if (shape === 'cylinder' || shape === 'cone') {
+                const el3d = document.querySelector(`#${shape === 'cylinder' ? 'cyl' : 'cone'}-3d`);
+                const elNet = document.querySelector(`#${shape === 'cylinder' ? 'cyl' : 'cone'}-net`);
+                if (!fold) {
+                    el3d.setAttribute('animation', 'property: scale; to: 0.01 0.01 0.01; dur: 300; easing: easeInBack');
+                    setTimeout(() => {
+                        el3d.setAttribute('visible', 'false');
+                        elNet.setAttribute('visible', 'true');
+                        elNet.setAttribute('animation', 'property: scale; to: 1 1 1; dur: 500; easing: easeOutBack');
+                    }, 300);
+                } else {
+                    elNet.setAttribute('animation', 'property: scale; to: 0.01 0.01 0.01; dur: 300; easing: easeInBack');
+                    setTimeout(() => {
+                        elNet.setAttribute('visible', 'false');
+                        el3d.setAttribute('visible', 'true');
+                        el3d.setAttribute('animation', 'property: scale; to: 1 1 1; dur: 500; easing: easeOutBack');
+                    }, 300);
+                }
+            }
+        }
+
+        // Натискання на одну з 6 кнопок — показ зібраної фігури та її формул
+        document.querySelectorAll('.shape-btn').forEach(btn => {
+            btn.addEventListener('click', (evt) => {
+                evt.stopPropagation();
+                const selected = btn.getAttribute('data-shape');
+                if (selected === currentShape) return;
+
+                if (currentShape && !isFolded) {
+                    setShapeFoldState(currentShape, true);
                     isFolded = true;
                 }
+
+                document.querySelectorAll('.geo-shape').forEach(el => {
+                    el.setAttribute('visible', 'false');
+                    el.querySelectorAll('.shape-part').forEach(part => part.classList.remove('active-clickable'));
+                });
+
+                const targetShape = document.querySelector(`#shape-${selected}`);
+                targetShape.setAttribute('visible', 'true');
+                targetShape.querySelectorAll('.shape-part').forEach(part => part.classList.add('active-clickable'));
+
+                formulaBoard.setAttribute('visible', 'true');
+                formulaText.setAttribute('value', formulas[selected]);
+
+                document.querySelectorAll('.shape-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentShape = selected;
+                hintText.textContent = '✨ Натисніть на фігуру для розгортки!';
+            });
+        });
+
+        // Клік по самій фігурі — розгортання / згортання (формули залишаються на місці)
+        document.querySelectorAll('.shape-part').forEach(part => {
+            part.addEventListener('click', (evt) => {
+                evt.stopPropagation();
+                if (!currentShape) return;
+                isFolded = !isFolded;
+                setShapeFoldState(currentShape, isFolded);
             });
         });
     </script>
